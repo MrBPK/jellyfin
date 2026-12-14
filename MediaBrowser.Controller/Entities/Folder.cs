@@ -871,6 +871,12 @@ namespace MediaBrowser.Controller.Entities
                     {
                         folder.ReleaseCachedChildren();
                     }
+
+                    // A folder takes its image from a child, but it was refreshed above before its children had any.
+                    if (!folder.IsTopParent && !folder.HasImage(MediaBrowser.Model.Entities.ImageType.Primary) && refreshOptions.RefreshItem(child))
+                    {
+                        await child.RefreshMetadata(refreshOptions, cancellationToken).ConfigureAwait(false);
+                    }
                 }
             }
         }
