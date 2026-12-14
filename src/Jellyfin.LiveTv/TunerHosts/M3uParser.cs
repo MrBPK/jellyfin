@@ -38,11 +38,24 @@ namespace Jellyfin.LiveTv.TunerHosts
 
         public async Task<List<ChannelInfo>> Parse(TunerHostInfo info, string channelIdPrefix, CancellationToken cancellationToken)
         {
+            List<ChannelInfo> channels;
+
             // Read the file and display it line by line.
             using (var reader = new StreamReader(await GetListingsStream(info, cancellationToken).ConfigureAwait(false)))
             {
-                return await GetChannelsAsync(reader, channelIdPrefix, info.Id).ConfigureAwait(false);
+                channels = await GetChannelsAsync(reader, channelIdPrefix, info.Id).ConfigureAwait(false);
             }
+
+            // Tag each channel with its tuner's name, so clients can list channels by source, e.g. one playlist per language.
+            if (!string.IsNullOrWhiteSpace(info.FriendlyName))
+            {
+                foreach (var channel in channels)
+                {
+                    channel.Tags = [info.FriendlyName];
+                }
+            }
+
+            return channels;
         }
 
         public async Task<Stream> GetListingsStream(TunerHostInfo info, CancellationToken cancellationToken)

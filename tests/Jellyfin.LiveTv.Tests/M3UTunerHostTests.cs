@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,6 +49,29 @@ namespace Jellyfin.LiveTv.Tests
                 new ChannelInfo { Path = path });
 
             Assert.Equal(expectDirectPlay, sources[0].SupportsDirectPlay);
+        }
+
+        [Theory]
+        [InlineData("Telugu", new[] { "Telugu" })]
+        [InlineData("", null)]
+        [InlineData(null, null)]
+        public async Task Parse_FriendlyName_TagsChannels(string? friendlyName, string[]? expectedTags)
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                await File.WriteAllTextAsync(path, "#EXTM3U\n#EXTINF:-1 group-title=\"News\",TV9 Telugu\nhttp://example.com/tv9.m3u8\n", TestContext.Current.CancellationToken);
+
+                var channels = await new M3uParser(Mock.Of<ILogger>(), Mock.Of<IHttpClientFactory>())
+                    .Parse(new TunerHostInfo { Id = "tuner", Url = path, FriendlyName = friendlyName! }, "m3u_", TestContext.Current.CancellationToken);
+
+                var channel = Assert.Single(channels);
+                Assert.Equal(expectedTags, channel.Tags);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
         }
 
         private sealed class TestableM3UTunerHost : M3UTunerHost
