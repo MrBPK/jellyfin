@@ -39,6 +39,37 @@ namespace Jellyfin.Naming.Tests.Video
         }
 
         [Theory]
+        [InlineData("www.5MovieRulz.group - Anumana Pakshi", "Anumana Pakshi")]
+        [InlineData("www.5MovieRulz.pet - 90's Middle Class Biopic EP1", "90's Middle Class Biopic EP1")]
+        [InlineData("www.5MovieRulz.dating - 3 BHK (2025) 1080p Telugu HQ WEB-DL", "3 BHK (2025) 1080p Telugu HQ WEB-DL")]
+        [InlineData("Oppenheimer (2023) [1080p] [BluRay] [5.1] [YTS.MX]", "Oppenheimer (2023) [1080p] [BluRay] [5.1]")]
+        [InlineData("Dirty.Angels.2024.1080p.WEBRip.x264.AAC5.1-[YTS.MX]", "Dirty.Angels.2024.1080p.WEBRip.x264.AAC5.1")]
+        [InlineData("[ www.site.to ] Movie.Name.2021", "Movie.Name.2021")]
+        [InlineData("Movie Name - www.SomeSite.com", "Movie Name")]
+        [InlineData("Movie Name (www.site.com) 1080p", "Movie Name 1080p")]
+        [InlineData("Movie - www.site.com - 1080p", "Movie - 1080p")]
+        [InlineData("https://site.org/page Movie Name", "Movie Name")]
+        [InlineData("www.Site.com.Movie.Name.2021", "Movie.Name.2021")]
+        public void StripUrls_NameWithUrl_RemovesIt(string input, string expectedName)
+        {
+            Assert.Equal(expectedName, CleanStringParser.StripUrls(input));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("Back.to.the.Future")]
+        [InlineData("Mr.Robot")]
+        [InlineData("S.H.I.E.L.D.")]
+        [InlineData("Super movie [5.1] [1080p] [tmdbid=12345]")]
+        [InlineData("[HorribleSubs] Made in Abyss - 13 [720p]")]
+        [InlineData("Movie Name - SomeSite.net")] // A bare site name outside brackets looks like a dotted title, so it is left alone.
+        [InlineData("www.RachelOrmont.com")] // Nothing else would be left.
+        public void StripUrls_NameWithoutUrl_Unchanged(string input)
+        {
+            Assert.Equal(input, CleanStringParser.StripUrls(input));
+        }
+
+        [Theory]
         [InlineData(null)]
         [InlineData("")]
         [InlineData("Super movie(2009).mp4")]

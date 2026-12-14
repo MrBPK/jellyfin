@@ -12,6 +12,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Emby.Naming.Video;
 using Jellyfin.Data;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
@@ -1753,6 +1754,12 @@ namespace MediaBrowser.Controller.Entities
 
         public virtual bool RequiresRefresh()
         {
+            // Refresh fully so the metadata providers search again with the cleaned name.
+            if (HasUrlInName())
+            {
+                return true;
+            }
+
             if (string.IsNullOrEmpty(Path) || DateModified == DateTime.MinValue)
             {
                 return false;
@@ -2763,7 +2770,24 @@ namespace MediaBrowser.Controller.Entities
                 hasChanges = true;
             }
 
+            if (HasUrlInName())
+            {
+                Name = CleanStringParser.StripUrls(Name);
+                hasChanges = true;
+            }
+
             return hasChanges;
+        }
+
+        // True for an item named after a file or folder whose name still carries a website tag,
+        // which happens when it was added before tags were stripped at resolve time (ResolverHelper.EnsureName).
+        private bool HasUrlInName()
+        {
+            return !string.Equals(CleanStringParser.StripUrls(Name), Name, StringComparison.Ordinal)
+                && IsFileProtocol
+                && !IsLocked
+                && !LockedFields.Contains(MetadataField.Name)
+                && this is not (AggregateFolder or UserRootFolder or CollectionFolder or IItemByName);
         }
 
         protected static string GetMappedPath(BaseItem item, string path, MediaProtocol? protocol)
@@ -2994,6 +3018,13 @@ namespace MediaBrowser.Controller.Entities
                     item.InheritedParentalRatingSubValue = null;
                     updateType |= ItemUpdateType.MetadataImport;
                 }
+            }
+
+            // Providers run after BeforeMetadataRefresh and can bring the tag back, e.g. an .nfo title written from the old file name.
+            if (HasUrlInName())
+            {
+                Name = CleanStringParser.StripUrls(Name);
+                updateType |= ItemUpdateType.MetadataImport;
             }
 
             return updateType;

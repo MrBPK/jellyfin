@@ -3430,7 +3430,7 @@ namespace Emby.Server.Implementations.Library
         public ItemLookupInfo ParseName(string name)
         {
             var namingOptions = _namingOptions;
-            var result = VideoResolver.CleanDateTime(name, namingOptions);
+            var result = VideoResolver.CleanDateTime(CleanStringParser.StripUrls(name), namingOptions);
 
             return new ItemLookupInfo
             {

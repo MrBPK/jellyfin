@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Emby.Naming.Video;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
@@ -94,6 +95,12 @@ namespace Emby.Server.Implementations.Library
             if (string.IsNullOrEmpty(item.Name) && !string.IsNullOrEmpty(item.Path))
             {
                 item.Name = fileInfo.IsDirectory ? fileInfo.Name : Path.GetFileNameWithoutExtension(fileInfo.Name);
+            }
+
+            // Libraries are named by the user; everything else is named after a file or folder.
+            if (item is not (AggregateFolder or UserRootFolder or CollectionFolder))
+            {
+                item.Name = CleanStringParser.StripUrls(item.Name);
             }
         }
 
