@@ -1,0 +1,5 @@
+This copy of XpertPlay includes FFmpeg, as built by the Jellyfin project (jellyfin-ffmpeg 8.1.3-2,
+portable macOS arm64, GPL build). FFmpeg is free software licensed under the GNU GPL.
+
+Source code and build scripts for this exact build:
+https://github.com/jellyfin/jellyfin-ffmpeg/releases/tag/v8.1.3-2

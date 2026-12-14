@@ -282,3 +282,6 @@ mono_crash.*.json
 # Devcontainer temp files
 .devcontainer/devcontainer-lock.json
 dotnet/
+
+# FFmpeg build bundled into XpertPlay.app by packaging/macos/build.sh (downloaded, not committed)
+packaging/macos/ffmpeg/
