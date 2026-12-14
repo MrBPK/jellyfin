@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,7 @@ using MediaBrowser.Controller.Sorting;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Globalization;
+using MediaBrowser.Model.IO;
 using MediaBrowser.Model.LiveTv;
 using MediaBrowser.Model.Querying;
 using Microsoft.Extensions.Logging;
@@ -47,6 +49,8 @@ namespace Jellyfin.LiveTv
         private readonly IRecordingsManager _recordingsManager;
         private readonly LiveTvDtoService _tvDtoService;
         private readonly ILiveTvService[] _services;
+
+        private readonly Lock _defaultImageLock = new();
 
         public LiveTvManager(
             IServerConfigurationManager config,
@@ -1271,7 +1275,51 @@ namespace Jellyfin.LiveTv
         public Folder GetInternalLiveTvFolder(CancellationToken cancellationToken)
         {
             var name = _localization.GetServerLocalizedString("HeaderLiveTV");
-            return _libraryManager.GetNamedView(name, CollectionType.livetv, name);
+            var folder = _libraryManager.GetNamedView(name, CollectionType.livetv, name);
+            if (!folder.HasImage(ImageType.Primary))
+            {
+                SetDefaultImage(folder);
+            }
+
+            return folder;
+        }
+
+        /// <summary>
+        /// Gives the Live TV view a fixed picture, the same on every client. Libraries get theirs from their
+        /// contents; Live TV has none to build one from. An image the admin sets later replaces it.
+        /// </summary>
+        private void SetDefaultImage(Folder folder)
+        {
+            lock (_defaultImageLock)
+            {
+                if (folder.HasImage(ImageType.Primary))
+                {
+                    return;
+                }
+
+                try
+                {
+                    var path = Path.Combine(folder.Path, "folder.png");
+                    using (var source = typeof(LiveTvManager).Assembly.GetManifestResourceStream("live-tv.png")!)
+                    using (var target = File.Create(path))
+                    {
+                        source.CopyTo(target);
+                    }
+
+                    folder.SetImagePath(ImageType.Primary, 0, new FileSystemMetadata
+                    {
+                        FullName = path,
+                        Name = Path.GetFileName(path),
+                        Exists = true,
+                        LastWriteTimeUtc = File.GetLastWriteTimeUtc(path)
+                    });
+                    folder.UpdateToRepositoryAsync(ItemUpdateType.ImageUpdate, CancellationToken.None).GetAwaiter().GetResult();
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogWarning(ex, "Could not set the Live TV picture");
+                }
+            }
         }
 
         /// <inheritdoc />

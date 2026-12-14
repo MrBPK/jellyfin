@@ -153,6 +153,8 @@ namespace Emby.Server.Implementations.Library
 
                     return index == -1 ? int.MaxValue : index;
                 })
+                // Live TV comes after the libraries unless the user has placed it in their own order.
+                .ThenBy(i => i is UserView { ViewType: CollectionType.livetv })
                 .ThenBy(sorted.IndexOf)
                 .ThenBy(i => i.SortName)
                 .ToArray();
