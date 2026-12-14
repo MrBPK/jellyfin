@@ -784,7 +784,7 @@ namespace Emby.Server.Implementations.Dto
                 return _libraryManager.GetUserRootFolder()
                     .GetChildren(user, true)
                     .OfType<CollectionFolder>()
-                    .Where(f => user.IsFolderGrouped(f.Id)
+                    .Where(f => UserView.IsGrouped(f, user)
                         && (f.CollectionType == view.ViewType || f.CollectionType is null))
                     .SelectMany(f => f.PhysicalFolderIds)
                     .Distinct()

@@ -846,7 +846,7 @@ namespace MediaBrowser.Controller.Entities
             return _libraryManager.GetUserRootFolder()
                 .GetChildren(user, true)
                 .OfType<Folder>()
-                .Where(i => user.IsFolderGrouped(i.Id) && UserView.IsEligibleForGrouping(i));
+                .Where(i => UserView.IsGrouped(i, user));
         }
 
         private BaseItem[] GetMediaFolders(User user, IEnumerable<CollectionType> viewTypes)

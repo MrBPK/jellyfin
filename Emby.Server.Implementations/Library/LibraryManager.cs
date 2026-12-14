@@ -2162,14 +2162,13 @@ namespace Emby.Server.Implementations.Library
                 }
 
                 // Handle grouping
-                if (user is not null && view.ViewType != CollectionType.unknown && UserView.IsEligibleForGrouping(view.ViewType)
-                    && user.GetPreference(PreferenceKind.GroupedFolders).Length > 0)
+                if (user is not null && view.ViewType != CollectionType.unknown && UserView.IsEligibleForGrouping(view.ViewType))
                 {
                     return GetUserRootFolder()
                         .GetChildren(user, true)
                         .OfType<CollectionFolder>()
                         .Where(i => i.CollectionType is null || i.CollectionType == view.ViewType)
-                        .Where(i => user.IsFolderGrouped(i.Id))
+                        .Where(i => UserView.IsGrouped(i, user))
                         .SelectMany(i => GetTopParentIdsForQuery(i, user));
                 }
 

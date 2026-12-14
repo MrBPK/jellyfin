@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Data;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Extensions;
@@ -172,6 +173,19 @@ namespace MediaBrowser.Controller.Entities
         {
             return folder is ICollectionFolder collectionFolder
                     && IsEligibleForGrouping(collectionFolder.CollectionType);
+        }
+
+        /// <summary>
+        /// Whether a library is shown through the combined Movies and Shows views instead of as its own tile.
+        /// </summary>
+        /// <param name="folder">The library.</param>
+        /// <param name="user">The user.</param>
+        /// <returns><c>true</c> for a library the user grouped, and for every mixed library, since the combined views are the only ones that separate its movies from its shows.</returns>
+        public static bool IsGrouped(Folder folder, User user)
+        {
+            return folder is ICollectionFolder collectionFolder
+                && IsEligibleForGrouping(collectionFolder.CollectionType)
+                && (collectionFolder.CollectionType is null || user.IsFolderGrouped(folder.Id));
         }
 
         public static bool IsEligibleForGrouping(CollectionType? viewType)
