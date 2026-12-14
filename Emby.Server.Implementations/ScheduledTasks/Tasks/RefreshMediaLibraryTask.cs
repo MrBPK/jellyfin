@@ -46,6 +46,13 @@ public class RefreshMediaLibraryTask : IScheduledTask
     /// <inheritdoc />
     public IEnumerable<TaskTriggerInfo> GetDefaultTriggers()
     {
+        // Scan on startup: the file watcher only covers folders a scan has already found,
+        // and changes made while the server was down are otherwise missed for up to 12 hours.
+        yield return new TaskTriggerInfo
+        {
+            Type = TaskTriggerInfoType.StartupTrigger
+        };
+
         yield return new TaskTriggerInfo
         {
             Type = TaskTriggerInfoType.IntervalTrigger,
