@@ -51,7 +51,8 @@ namespace Jellyfin.Database.Implementations.Entities
             EnableNextEpisodeAutoPlay = true;
             EnableAutoLogin = false;
             PlayDefaultAudioTrack = true;
-            SubtitleMode = SubtitlePlaybackMode.Default;
+            // XpertPlay: subtitles start off; viewers turn them on when they want them.
+            SubtitleMode = SubtitlePlaybackMode.None;
             SyncPlayAccess = SyncPlayUserAccessType.CreateAndJoinGroups;
         }
 
