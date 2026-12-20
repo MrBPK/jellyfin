@@ -26,7 +26,7 @@ DOTNET_CLI_TELEMETRY_OPTOUT=1 "$DOTNET" publish "$SERVER_REPO/Jellyfin.Server/Je
 	-o "$APP/Contents/MacOS" -v q -nologo
 
 echo "Web client"
-(cd "$WEB_REPO" && npm run build:production >/dev/null)
+(cd "$WEB_REPO" && XPERTPLAY_VERSION="$VERSION-$RELEASE" npm run build:production >/dev/null)
 cp -R "$WEB_REPO/dist" "$APP/Contents/Resources/web"
 
 echo "Launcher"

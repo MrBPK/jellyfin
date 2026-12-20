@@ -54,6 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		statusItem.button?.toolTip = "XpertPlay"
 
 		let menu = NSMenu()
+		if let version = Bundle.main.object(forInfoDictionaryKey: "XPReleaseVersion") as? String {
+			menu.addItem(NSMenuItem(title: "XpertPlay \(version)", action: nil, keyEquivalent: ""))
+		}
 		updateItem.isHidden = true
 		menu.addItem(updateItem)
 		menu.addItem(NSMenuItem(title: "Open XpertPlay", action: #selector(openInBrowser), keyEquivalent: "o"))
