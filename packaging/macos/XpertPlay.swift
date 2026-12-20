@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 	private let server = Process()
 	private var statusItem: NSStatusItem!
 	private let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleStartAtLogin), keyEquivalent: "")
+	private let updateItem = NSMenuItem(title: "", action: #selector(openUpdate), keyEquivalent: "")
+	private var updatePage: URL?
+	private var updateTimer: Timer?
 	private var quitting = false
 
 	private let home = FileManager.default.homeDirectoryForCurrentUser
@@ -51,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		statusItem.button?.toolTip = "XpertPlay"
 
 		let menu = NSMenu()
+		updateItem.isHidden = true
+		menu.addItem(updateItem)
 		menu.addItem(NSMenuItem(title: "Open XpertPlay", action: #selector(openInBrowser), keyEquivalent: "o"))
 		loginItem.state = FileManager.default.fileExists(atPath: launchAgent.path) ? .on : .off
 		menu.addItem(loginItem)
@@ -58,6 +63,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		menu.addItem(NSMenuItem(title: "Quit XpertPlay", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 		menu.items.filter { $0.action != #selector(NSApplication.terminate(_:)) }.forEach { $0.target = self }
 		statusItem.menu = menu
+
+		// Check shortly after launch, then once a day while the app runs.
+		DispatchQueue.main.asyncAfter(deadline: .now() + 30) { self.checkForUpdate() }
+		updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { _ in self.checkForUpdate() }
+	}
+
+	/// Compares this build with the latest XpertPlay release on GitHub; a newer one shows at the top of the menu.
+	private func checkForUpdate() {
+		guard let current = Bundle.main.object(forInfoDictionaryKey: "XPReleaseVersion") as? String else { return }
+		var request = URLRequest(url: URL(string: "https://api.github.com/repos/MrBPK/jellyfin/releases/latest")!)
+		request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+		URLSession.shared.dataTask(with: request) { data, _, _ in
+			guard let data,
+				let release = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+				let tag = release["tag_name"] as? String,
+				let page = (release["html_url"] as? String).flatMap(URL.init(string:)),
+				tag.hasPrefix("xpertplay-v")
+			else { return }
+			let latest = String(tag.dropFirst("xpertplay-v".count))
+			guard isNewer(latest, than: current) else { return }
+			DispatchQueue.main.async {
+				self.updatePage = page
+				self.updateItem.title = "Update available: XpertPlay \(latest)…"
+				self.updateItem.isHidden = false
+				self.statusItem.button?.title = "•"
+			}
+		}.resume()
+	}
+
+	@objc private func openUpdate() {
+		if let updatePage { NSWorkspace.shared.open(updatePage) }
 	}
 
 	@objc private func openInBrowser() {
@@ -93,6 +129,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 			server.waitUntilExit()
 		}
 	}
+}
+
+/// Release versions such as 12.4.0-3, compared number by number.
+func isNewer(_ candidate: String, than current: String) -> Bool {
+	func parts(_ version: String) -> [Int] { version.split(whereSeparator: { $0 == "." || $0 == "-" }).map { Int($0) ?? 0 } }
+	let a = parts(candidate), b = parts(current)
+	for i in 0..<max(a.count, b.count) {
+		let x = i < a.count ? a[i] : 0, y = i < b.count ? b[i] : 0
+		if x != y { return x > y }
+	}
+	return false
 }
 
 let app = NSApplication.shared

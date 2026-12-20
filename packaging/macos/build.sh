@@ -13,12 +13,14 @@ WEB_REPO=$(cd "$SERVER_REPO/../jellyfin-web" && pwd)
 OUT=${1:-"$SERVER_REPO/build/macos"}
 DOTNET=${DOTNET:-"$HOME/.dotnet/dotnet"}
 VERSION=$(sed -n 's/.*AssemblyVersion("\(.*\)").*/\1/p' "$SERVER_REPO/SharedVersion.cs")
+# XpertPlay's own build of that version: releases are tagged xpertplay-v$VERSION-$RELEASE. Bump RELEASE for each one.
+RELEASE=$(cat "$HERE/RELEASE")
 
 APP="$OUT/XpertPlay.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-echo "Server $VERSION"
+echo "Server $VERSION, XpertPlay release $VERSION-$RELEASE"
 DOTNET_CLI_TELEMETRY_OPTOUT=1 "$DOTNET" publish "$SERVER_REPO/Jellyfin.Server/Jellyfin.Server.csproj" \
 	-c Release -r osx-arm64 --self-contained true -p:DebugSymbols=false -p:DebugType=none \
 	-o "$APP/Contents/MacOS" -v q -nologo
@@ -29,7 +31,7 @@ cp -R "$WEB_REPO/dist" "$APP/Contents/Resources/web"
 
 echo "Launcher"
 swiftc -O -target arm64-apple-macos13.0 "$HERE/XpertPlay.swift" -o "$APP/Contents/MacOS/XpertPlay"
-sed "s/VERSION/$VERSION/g" "$HERE/Info.plist" > "$APP/Contents/Info.plist"
+sed -e "s/XPRELEASE/$VERSION-$RELEASE/g" -e "s/VERSION/$VERSION/g" "$HERE/Info.plist" > "$APP/Contents/Info.plist"
 cp "$HERE/AppIcon.icns" "$HERE/MenuBarIcon.png" "$APP/Contents/Resources/"
 cp "$SERVER_REPO/LICENSE" "$APP/Contents/Resources/LICENSE.txt"
 if [ -x "$HERE/ffmpeg/ffmpeg" ]; then
